@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+message: "Please cite Cue Gap if you use it in your workflow."
+title: "Cue Gap"
+authors:
+  - name: "Talentless Studio"
+license: MIT
