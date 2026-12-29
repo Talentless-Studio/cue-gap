@@ -4,6 +4,8 @@
 
 Compare the time covered by two SRT subtitle tracks before delivery. Run offline with Python 3.10+ and its standard library. No video, account or installed packages required.
 
+Prefer a browser? The [experimental offline viewer](web/README.md) builds a single HTML file with a timeline and both sample translations.
+
 ## Try it in a minute
 
 From this directory run

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'">
+<title>Cue Gap · Subtitle coverage</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#18271f;--muted:#526157;--line:#cfd8cd;--paper:#f4f6ef;--green:#087055;--warn:#b53612}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;padding:28px clamp(16px,4vw,42px) 40px;margin:auto}
+header,footer,.row,.actions,.result,.sample{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:19px}
+.brand,.mono,.eyebrow,time{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{display:flex;gap:3px;align-items:center}
+.mark i{background:var(--green);height:16px;width:4px;border-radius:2px}
+.mark i:nth-child(2){height:28px}.mark i:nth-child(3){height:9px;background:var(--warn)}
+.eyebrow{color:var(--green)}
+h1{font-size:clamp(48px,8vw,78px);letter-spacing:-.075em;margin:29px 0 4px;line-height:1.08}
+p{margin:0;color:var(--muted)}.sub{font-size:clamp(16px,2.2vw,20px);margin:10px 0 28px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,26px)}
+.track{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+label.file{cursor:pointer;position:relative;min-width:0;padding:16px;border:1px dashed #92a79a;border-radius:12px;display:grid;gap:7px}
+label.file:hover{background:#f4f9f5}label.file:focus-within,button:focus-visible,input:focus-visible{outline:3px solid #00a679;outline-offset:2px}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file strong{overflow-wrap:anywhere;line-height:1.22}.file small{color:var(--green);font-weight:600}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--ink);color:white;border:1px solid var(--ink);border-radius:10px;padding:11px 18px;font-weight:600}
+button:hover{background:var(--green)}button:disabled{opacity:.5}
+button.link{background:none;color:var(--green);border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+input[type=number]{padding:8px;border:1px solid #a2b3a7;border-radius:8px;width:88px}
+.actions label,.sample,footer,small,.note{font-size:14px;color:var(--muted)}
+.sample{justify-content:flex-start;gap:16px}.sample button[aria-pressed=true]{color:var(--ink);text-decoration:none}
+.result{border-top:1px solid var(--line);margin:22px 0 15px;padding-top:21px}
+h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.045em;margin:0;line-height:1.2}
+#total{font-size:15px}
+.lane{display:grid;align-items:center;grid-template-columns:90px 1fr;gap:9px;margin:7px 0;color:var(--muted);font-size:14px}
+.bar{height:24px;border-radius:5px;background:#edf1ec;position:relative;overflow:hidden}
+.bar i{position:absolute;height:100%;top:0;min-width:1px;background:#425647}
+#b i{background:#128568}
+#g i{background:repeating-linear-gradient(120deg,#b53612 0 4px,#e3653d 4px 8px)}
+#ranges{list-style:none;margin:16px 0;padding:0;max-height:210px;overflow:auto}
+#ranges li{background:#fff2ea;margin-top:6px;border-radius:8px;padding:10px 12px;color:#8d2b0e;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between}
+time{font-size:14px;letter-spacing:0}footer{margin-top:18px}#error{color:var(--warn);font-weight:600;overflow-wrap:anywhere}
+#error:not(:empty){margin-top:18px}
+@media(max-width:550px){main{padding-top:18px}.track{grid-template-columns:1fr}label.file{padding:12px;gap:4px}.actions button{width:100%}.brand,.eyebrow{font-size:11px}.sample{gap:12px}.lane{grid-template-columns:77px 1fr;font-size:13px}time{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>TALENTLESS STUDIO</div><span class="eyebrow">OFFLINE · SRT</span></header>
+<h1>Cue Gap</h1>
+<p class="sub">Find missing subtitle time, even when a translation merges lines.</p>
+<section class="panel" aria-label="Compare subtitles">
+<div class="row"><span class="eyebrow" id="mode">EXAMPLE</span><div class="sample"><button class="link" id="draft">Try a missing cue</button><button class="link" id="fixed">Try the fix</button></div></div>
+<div class="track">
+<label class="file"><span class="mono">01 / ORIGINAL</span><strong id="refName">source.srt</strong><small>Choose SRT ↗</small><input type="file" accept=".srt" id="ref" aria-label="Original SRT"></label>
+<label class="file"><span class="mono">02 / TRANSLATION</span><strong id="subName">draft.srt</strong><small>Choose SRT ↗</small><input type="file" accept=".srt" id="sub" aria-label="Translation SRT"></label>
+</div>
+<div class="actions"><label>Minimum gap <input type="number" step="1" min="1" value="500" id="threshold"> ms</label><button id="compare">Check coverage</button></div>
+<p id="error" role="alert"></p>
+<div id="output" aria-live="polite" hidden>
+<div class="result"><h2 id="count"></h2><strong id="total"></strong></div>
+<div aria-hidden="true">
+<div class="lane">Original<div class="bar" id="a"></div></div>
+<div class="lane">Translation<div class="bar" id="b"></div></div>
+<div class="lane">Flagged<div class="bar" id="g"></div></div>
+</div>
+<ol id="ranges"></ol>
+<p class="note" id="note"></p>
+</div>
+</section>
+<footer><span>Files stay on your device. UTF-8 SRT up to 5 MiB each.</span><span>Blood 0.0.26 · WebAssembly</span></footer>
+</main>
+<script type="module">
+/* ENGINE */
+const samples = /* SAMPLES */;
+const bytes = Uint8Array.from(atob(/* WASM */), s => s.charCodeAt(0));
+const $ = id => document.getElementById(id);
+let example = 1, revision = 0, api;
+function clear() {
+  revision++;
+  $('output').hidden = true;
+  $('error').textContent = '';
+}
+function update() {
+  $('mode').textContent = example ? 'EXAMPLE' : 'YOUR FILES';
+  $('refName').textContent = example ? 'source.srt' : $('ref').files[0]?.name ?? 'Select the original';
+  $('subName').textContent = example ? (example===1?'draft.srt':'fixed.srt') : $('sub').files[0]?.name ?? 'Select the translation';
+  $('draft').setAttribute('aria-pressed',example===1);
+  $('fixed').setAttribute('aria-pressed',example===2);
+}
+async function read(id) {
+  const file = $(id).files[0];
+  if (!file) throw Error('Choose both SRT files.');
+  if (file.size > 5*1024*1024) throw Error('File exceeds 5 MiB.');
+  return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+}
+function draw(id,pairs,duration) {
+  const bar = $(id);
+  bar.replaceChildren();
+  let right = -1, item;
+  for(const [a,b] of pairs.slice().sort((x,y)=>x[0]-y[0])) {
+    const left = Math.floor(a/duration*1500);
+    if(left > right) {
+      item = document.createElement('i');
+      item.style.left = left/15 + '%';
+      bar.append(item);
+    }
+    right = Math.max(right,Math.ceil(b/duration*1500));
+    item.style.right = (1500-right)/15 + '%';
+  }
+}
+function timeline(raw,role) {
+  try { return parse(raw); } catch(e) { throw Error(role+' · '+e.message); }
+}
+async function run() {
+  clear();
+  const current = revision;
+  try {
+    const cutoff = $('threshold').valueAsNumber;
+    const data = example ? [samples[0],samples[example]] : await Promise.all([read('ref'),read('sub')]);
+    if(current !== revision) return;
+    const a = timeline(data[0],'Original'), b = timeline(data[1],'Translation');
+    api ??= new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+    const gaps = compare(api,a,b,cutoff);
+    const end = rows => rows.reduce((t,row)=>Math.max(t,row[1]),0);
+    const duration = Math.max(end(a),end(b));
+    for(const [id,pairs] of [['a',a],['b',b],['g',gaps]]) draw(id,pairs,duration);
+    $('count').textContent = gaps.length ? gaps.length + (gaps.length===1?' gap to review':' gaps to review') : 'No gaps at this threshold';
+    $('total').textContent = gaps.reduce((t,[a,b])=>t+(b-a),0) + ' ms flagged';
+    $('ranges').replaceChildren();
+    for(const [start,stop] of gaps.slice(0,200)) {
+      const li=document.createElement('li'), range=document.createElement('time');
+      range.textContent = stamp(start)+' → '+stamp(stop);
+      li.append(range, (stop-start)+' ms');
+      $('ranges').append(li);
+    }
+    $('note').textContent = (gaps.length>200?'First 200 intervals shown. ':'') +
+      (example===1 && cutoff===500?'The first two lines were merged. The last instruction is missing. ':
+        example===2 && cutoff===500?'The translation has two cues instead of three. The missing instruction is back. ':'') +
+      'This checks timing only. Review the words separately.';
+    $('output').hidden=false;
+  } catch(e) {
+    if(current===revision) $('error').textContent = e.message;
+  }
+}
+for(const id of ['ref','sub']) $(id).onchange=()=>{example=0;clear();update()};
+for(const [id,n] of [['draft',1],['fixed',2]]) $(id).onclick=()=>{
+  $('ref').value=$('sub').value='';
+  $('threshold').value='500';
+  example=n; update(); run();
+};
+$('threshold').oninput=clear;
+$('compare').onclick=run;
+update();
+run();
+</script>
+</body>
+</html>

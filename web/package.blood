@@ -1,0 +1,5 @@
+Package {
+    name: "cuegap"
+    entry: "cuegap.root"
+    ffi: Ffi { symbols: ["gaps"] }
+}

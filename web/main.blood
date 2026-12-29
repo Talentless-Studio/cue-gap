@@ -1,0 +1,64 @@
+namespace cuegap
+
+pub fn root() {}
+
+// In-place union of sorted [start, end) pairs. Return the used element count.
+fn merge(mut times: [f64]) -> u64 {
+    let used: u64 = 0
+    let i: u64 = 0
+    while i < times.len() {
+        let a = times[i]
+        let b = times[i + 1]
+        if used > 0 && a <= times[used - 1] {
+            if b > times[used - 1] { times[used - 1] = b }
+        } else {
+            times[used] = a
+            times[used + 1] = b
+            used = used + 2
+        }
+        i = i + 2
+    }
+    used
+}
+
+// The JS host validates integer milliseconds and supplies disjoint slices.
+// Removing a single translated interval adds at most one output interval.
+@export("gaps")
+pub fn gaps(mut reference: [f64], mut translation: [f64], minimum: f64, mut output: [f64]) -> i32 {
+    if reference.len() % 2 != 0 || translation.len() % 2 != 0 { return -1 }
+    if minimum < 1.0 || output.len() < reference.len() + translation.len() { return -1 }
+    let n = merge(mut reference)
+    let m = merge(mut translation)
+    let i: u64 = 0
+    let j: u64 = 0
+    let k: u64 = 0
+    while i < n {
+        let start = reference[i]
+        let end = reference[i + 1]
+        while j < m && translation[j] < end {
+            let left = translation[j]
+            let right = translation[j + 1]
+            if left - start >= minimum {
+                output[k] = start
+                output[k + 1] = left
+                k = k + 2
+            }
+            if right > start { start = right }
+            if right >= end { break }
+            j = j + 2
+        }
+        if end - start >= minimum {
+            output[k] = start
+            output[k + 1] = end
+            k = k + 2
+        }
+        i = i + 2
+    }
+    k.to_i32()
+}
+
+test "merge touching and overlapping captions" {
+    let data: [f64; 6] = [1.0, 3.0, 2.0, 4.0, 4.0, 5.0]
+    assert merge(mut data[..]) == 2
+    assert data[1] == 5.0
+}
